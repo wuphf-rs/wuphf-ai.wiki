@@ -5,7 +5,7 @@ eye on it.
 
 ## Installing on a server
 
-The [systemd guide](https://github.com/wuphf-rs/wuphf-ai/blob/v2/deploy/systemd/README.md) is the full procedure. In
+The [systemd guide](https://github.com/wuphf-rs/wuphf-ai/blob/main/deploy/systemd/README.md) is the full procedure. In
 short:
 
 1. A `wuphf` system user.
@@ -29,13 +29,14 @@ connectors stop on SIGINT so they save their sessions.
 
 ## On NixOS
 
-The flake has every binary as a package and a NixOS module. Each part is a
-service, with the same user, state directories and hardening as the systemd
+The flake has every binary as a package and a NixOS module. It runs one
+core, any number of connectors and providers (by id), and wuphf-misc, each as
+a service with the same user, state directories and hardening as the systemd
 units:
 
 ```nix
 {
-  inputs.wuphf.url = "github:wuphf-rs/wuphf-ai/v2";   # or a release tag: /v0.2.0
+  inputs.wuphf.url = "github:wuphf-rs/wuphf-ai";   # or a release tag: /v0.2.0
 
   outputs = { nixpkgs, wuphf, ... }: {
     nixosConfigurations.server = nixpkgs.lib.nixosSystem {
@@ -44,23 +45,36 @@ units:
         wuphf.nixosModules.default
         {
           services.wuphf = {
+            secretsDirectory = "/run/secrets";   # wuphf-<id>.env for each
             core = {
               enable = true;
               settings = {            # config/example.toml, as Nix
-                listen = "127.0.0.1:50051";
-                database_url = "sqlite://wuphf.sqlite";
                 notify = [ "telegram-main:telegram:user:704338780" ];
-                connectors = [ /* … */ ];
-                rules = { /* … */ };
+                rules.wa-to-telegram = {
+                  kind = "many-to-one";
+                  source_connector = "whatsapp-jio";
+                  destination = "telegram-main:telegram:channel:2060340733";
+                };
               };
-              environmentFile = "/run/secrets/wuphf-core.env";  # the tokens
             };
-            telegram = {
-              enable = true;
-              settings = { /* connectors/telegram/config.example.toml */ };
-              environmentFile = "/run/secrets/wuphf-telegram.env";
+            connectors = {
+              telegram-main = {
+                type = "telegram";
+                threads = true;
+                topicCreate = true;
+                ownerIds = [ "704338780" ];
+                settings.session_file = "./telegram.session.json";
+              };
+              # Two accounts of one kind: one connector each.
+              whatsapp-jio = { type = "whatsapp-rust"; disappearingTimers = true; };
+              whatsapp-airtel = { type = "whatsapp-rust"; disappearingTimers = true; };
+              instagram-main = {
+                type = "instagram";
+                functions = [ "instagram.fetch_media" ];   # for wuphf-misc
+              };
             };
-            whatsapp.enable = true;    # also: whatsapp-rust, instagram, mediaconv, misc
+            providers.mediaconv.type = "mediaconv";
+            misc.enable = true;
           };
         }
       ];
@@ -69,24 +83,41 @@ units:
 }
 ```
 
-- Every part has `enable`, `settings` (its TOML file as Nix) or `configFile`,
-  `environmentFile` (its tokens, kept out of the store; sops-nix or agenix
-  work), and `package`.
-- The core's `observer_token` is a value, not a variable name: leave it out
-  of `settings` (the store is world-readable) and put
-  `WUPHF_CORE_OBSERVER_TOKEN=…` in its `environmentFile` instead.
-- State is in `/var/lib/wuphf/<part>`, as on any server; relative paths in
-  the settings resolve there.
-- First logins: stop the part, then run its `setup` (Link account) or run it
-  once by hand as `wuphf` in its state directory, as the
-  [systemd guide](https://github.com/wuphf-rs/wuphf-ai/blob/v2/deploy/systemd/README.md#first-login) shows.
+- **A connector is described once.** `type` is one of `telegram`,
+  `whatsapp`, `whatsapp-rust` or `instagram`. The module writes:
+  - the core's `[[connectors]]` entry;
+  - the connector's `connector_id` (its id), `core_address` and
+    `core_token_env`;
+  - the flags both sides must agree on: `threads`, `topicCreate` and
+    `disappearingTimers`, each accepted only by the kinds that have it.
+
+  `settings` holds the rest of its config file
+  (`connectors/<kind>/config.example.toml`). `coreSettings` adds keys to its
+  core entry. With `functions`, it also serves functions to the core under
+  its id (Instagram only).
+- **Providers** (`providers.<id>`, type `mediaconv`) are wired the same way
+  into `[[functions.providers]]`. **wuphf-misc** presents the core's observer
+  token.
+- **Tokens:** each connector's is `WUPHF_CONNECTOR_<ID>_TOKEN`, and each
+  provider's `WUPHF_PROVIDER_<ID>_TOKEN` (`whatsapp-jio` →
+  `WHATSAPP_JIO`). Each lives only in that unit's `environmentFile`: by
+  default `<secretsDirectory>/wuphf-<id>.env`, or set it per unit. Keep
+  these files out of the store; sops-nix or agenix work. The core loads
+  every connector's and provider's file, and its own `wuphf-core.env` holds
+  `WUPHF_CORE_OBSERVER_TOKEN=…`, which wuphf-misc reads too.
+- Each unit is `wuphf-<id>` (`wuphf-core`, `wuphf-whatsapp-jio`, …), with its
+  state in `/var/lib/wuphf/<id>`. Relative paths in its settings resolve
+  there.
+- First logins: stop the unit, then run its binary's `setup` (Link account),
+  or run it once by hand as `wuphf` in its state directory, as the
+  [systemd guide](https://github.com/wuphf-rs/wuphf-ai/blob/main/deploy/systemd/README.md#first-login) shows.
 - **Updates come from the flake** (`nix flake update wuphf`, then rebuild).
   `wuphf-server update` cannot write to the store, so the module turns the
   core's release check off by default.
 - **The binary cache:** CI builds every package natively for x86_64-linux and
-  aarch64-linux on every push to `v2` (a release tag is a `v2` commit), and pushes
-  them to Cachix. Add the cache as a substituter (its name and public key are
-  on its Cachix page) to download instead of build:
+  aarch64-linux on every push to `main` (a release tag is a `main` commit),
+  and pushes them to Cachix. Add the cache as a substituter (its name and
+  public key are on its Cachix page) to download instead of build:
 
   ```nix
   nix.settings = {
@@ -106,6 +137,32 @@ units:
   nixpkgs.overlays = [ wuphf.overlays.default ];
   services.wuphf.packages = pkgs.wuphf-packages;
   ```
+
+## With Docker
+
+`ghcr.io/wuphf-rs/wuphf` holds every binary of a release (tags `0.2.0`,
+`0.2`, `latest`; amd64 and arm64). `deploy/docker/compose.yaml` runs the
+core plus the parts named in `COMPOSE_PROFILES`. The
+[Docker guide](https://github.com/wuphf-rs/wuphf-ai/blob/main/deploy/docker/README.md) is the full procedure. In
+short:
+
+```sh
+cd deploy/docker && cp .env.example .env    # version, parts, PUID/PGID
+docker compose run --rm -it --no-deps core \
+    wuphf-server setup --config /etc/wuphf/core.toml --env-file /etc/wuphf/core.env
+docker compose run --rm -it whatsapp \
+    wuphf-whatsapp setup --config /etc/wuphf/whatsapp.toml --env-file /etc/wuphf/whatsapp.env
+docker compose up -d
+```
+
+- Two host directories hold everything. `config/` holds `<part>.toml` and
+  `<part>.env`. `data/<part>/` is that part's state and working directory,
+  and `data/chats/` is the shared chat directory. Both are owned by
+  `PUID:PGID`.
+- The other parts reach the core at `core:50051`. Set `observer_token`,
+  because the core listens on the compose network.
+- **Updates:** a new `WUPHF_VERSION`, then `docker compose pull && docker
+  compose up -d`. The image's release check is off.
 
 ## Updates
 
@@ -139,7 +196,7 @@ sudo wuphf-server update --config /etc/wuphf/core.toml --rollback
   new release to `notify`, with the exact command to run. It never installs
   anything by itself.
 
-Making a release: [release/README.md](https://github.com/wuphf-rs/wuphf-ai/blob/v2/release/README.md).
+Making a release: [release/README.md](https://github.com/wuphf-rs/wuphf-ai/blob/main/release/README.md).
 
 ## Backups
 

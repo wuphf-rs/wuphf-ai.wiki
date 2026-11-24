@@ -1,6 +1,6 @@
 # Concepts
 
-The few ideas everything else builds on. [Architecture](https://github.com/wuphf-rs/wuphf-ai/blob/v2/docs/architecture.md)
+The few ideas everything else builds on. [Architecture](https://github.com/wuphf-rs/wuphf-ai/blob/main/docs/architecture.md)
 has the full model.
 
 ## Messages and copies

@@ -22,11 +22,12 @@ misc/                wuphf-misc
 proto/go/            generated Go bindings
 migrations/          SQLite migrations
 deploy/systemd/      units
+deploy/docker/       the image (from a release) and compose
 scripts/             dev session, builds, releases
 plans/               the plan behind each feature
 ```
 
-The rules every change keeps (from [AGENTS.md](https://github.com/wuphf-rs/wuphf-ai/blob/v2/AGENTS.md)):
+The rules every change keeps (from [AGENTS.md](https://github.com/wuphf-rs/wuphf-ai/blob/main/AGENTS.md)):
 
 - The core is the authority on identity, routing, deduplication, loop
   prevention and reply mapping. Connectors only translate.
@@ -65,7 +66,7 @@ A test fails whenever a generated file is out of date.
 
 ## Adding a connector
 
-1. Read the [connector protocol](https://github.com/wuphf-rs/wuphf-ai/blob/v2/docs/connector-protocol.md): one bidirectional
+1. Read the [connector protocol](https://github.com/wuphf-rs/wuphf-ai/blob/main/docs/connector-protocol.md): one bidirectional
    gRPC session. The connector registers, sends events (messages, edits,
    reactions, chat updates, notices), and executes dispatches, acknowledging
    each one.
@@ -82,16 +83,16 @@ A test fails whenever a generated file is out of date.
 
 Implement `misc.Feature` (`Name`, `Handle`), give it a config table with an
 `enabled` switch, and build it in `misc/cmd/wuphf-misc/features.go`. See the
-[wuphf-misc README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/misc/README.md#adding-a-feature).
+[wuphf-misc README](https://github.com/wuphf-rs/wuphf-ai/blob/main/misc/README.md#adding-a-feature).
 
 ## Releases
 
 `scripts/release.sh X.Y.Z` sets the version, commits and tags it. Pushing
 the tag builds and publishes the release. See
-[release/README.md](https://github.com/wuphf-rs/wuphf-ai/blob/v2/release/README.md).
+[release/README.md](https://github.com/wuphf-rs/wuphf-ai/blob/main/release/README.md).
 
 ## Plans
 
-Larger changes start as a plan in [plans/](https://github.com/wuphf-rs/wuphf-ai/blob/v2/plans/README.md): why it
+Larger changes start as a plan in [plans/](https://github.com/wuphf-rs/wuphf-ai/blob/main/plans/README.md): why it
 matters, the decisions, steps and verification. The README's table tracks
 each plan's status.

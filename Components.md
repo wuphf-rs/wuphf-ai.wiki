@@ -62,7 +62,7 @@ The mirror side. It runs as a **user session** (your account, logs in with
 phone, code and 2FA) or a **bot session** (a @BotFather token). A user
 session can mute topics and is the usual choice. The settings panel is
 `/wuphf`; a user session shows it through a small helper bot
-(`panel_bot_token`). More: [Telegram README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/connectors/telegram/README.md).
+(`panel_bot_token`). More: [Telegram README](https://github.com/wuphf-rs/wuphf-ai/blob/main/connectors/telegram/README.md).
 
 A bot needs privacy mode off, admin rights with "manage topics" in the forum
 group, and can't message someone who never started it.
@@ -74,22 +74,22 @@ account. Both link as a linked device (QR code or pair code), link again by
 themselves after a logout (sending you the code as a notice), keep
 disappearing timers, report chat profiles, and sync pin, mute and archive.
 `client_mode` registers as an Android client so view-once media arrives.
-More: [WhatsApp README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/connectors/whatsapp/README.md), and the
-[README's Rust WhatsApp section](https://github.com/wuphf-rs/wuphf-ai/blob/v2/README.md#rust-whatsapp-connector).
+More: [WhatsApp README](https://github.com/wuphf-rs/wuphf-ai/blob/main/connectors/whatsapp/README.md), and the
+[README's Rust WhatsApp section](https://github.com/wuphf-rs/wuphf-ai/blob/main/README.md#rust-whatsapp-connector).
 
 ### Instagram
 
 Logs in with your browser's session cookies (`cookies_file`) and resumes
 after a restart from where it stopped. It sends text only; media it receives
 is bridged. It can also serve `instagram.fetch_media@1` for wuphf-misc. More:
-[Instagram README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/connectors/instagram/README.md).
+[Instagram README](https://github.com/wuphf-rs/wuphf-ai/blob/main/connectors/instagram/README.md).
 
 ## Providers: `wuphf-mediaconv`
 
 Converts animated stickers between platforms: WhatsApp animated WebP to
 Telegram video stickers, and Telegram video and Lottie stickers to WhatsApp.
 Without it, those stickers arrive static or as files. More:
-[mediaconv README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/providers/mediaconv/README.md).
+[mediaconv README](https://github.com/wuphf-rs/wuphf-ai/blob/main/providers/mediaconv/README.md).
 
 ## Clients: `wuphf-tui` and `wuphf-misc`
 
@@ -100,4 +100,4 @@ secret.
   browse every captured chat and send as the owner.
 - `wuphf-misc`: when someone posts an Instagram post or reel link in a chat
   you choose, it replies with the video or photos. More:
-  [wuphf-misc README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/misc/README.md).
+  [wuphf-misc README](https://github.com/wuphf-rs/wuphf-ai/blob/main/misc/README.md).

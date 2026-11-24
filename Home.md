@@ -36,16 +36,18 @@ Connectors are thin pipes, one per account. The core decides everything.
 
 ## Longer documents
 
-- [Architecture](https://github.com/wuphf-rs/wuphf-ai/blob/v2/docs/architecture.md): the identity, routing and storage model.
-- [Connector protocol](https://github.com/wuphf-rs/wuphf-ai/blob/v2/docs/connector-protocol.md): the gRPC contract every
+- [Architecture](https://github.com/wuphf-rs/wuphf-ai/blob/main/docs/architecture.md): the identity, routing and storage model.
+- [Connector protocol](https://github.com/wuphf-rs/wuphf-ai/blob/main/docs/connector-protocol.md): the gRPC contract every
   connector speaks.
-- [systemd deployment](https://github.com/wuphf-rs/wuphf-ai/blob/v2/deploy/systemd/README.md): units, layout, first
+- [Docker](https://github.com/wuphf-rs/wuphf-ai/blob/main/deploy/docker/README.md): the image, compose, data
+  directories, first logins.
+- [systemd deployment](https://github.com/wuphf-rs/wuphf-ai/blob/main/deploy/systemd/README.md): units, layout, first
   logins.
-- [Releases](https://github.com/wuphf-rs/wuphf-ai/blob/v2/release/README.md): making a release and the signing key.
-- Per part: [Telegram](https://github.com/wuphf-rs/wuphf-ai/blob/v2/connectors/telegram/README.md),
-  [WhatsApp](https://github.com/wuphf-rs/wuphf-ai/blob/v2/connectors/whatsapp/README.md),
-  [Instagram](https://github.com/wuphf-rs/wuphf-ai/blob/v2/connectors/instagram/README.md),
-  [mediaconv](https://github.com/wuphf-rs/wuphf-ai/blob/v2/providers/mediaconv/README.md),
-  [wuphf-misc](https://github.com/wuphf-rs/wuphf-ai/blob/v2/misc/README.md).
-- The [README](https://github.com/wuphf-rs/wuphf-ai/blob/v2/README.md), and the [plans](https://github.com/wuphf-rs/wuphf-ai/blob/v2/plans/README.md) behind
+- [Releases](https://github.com/wuphf-rs/wuphf-ai/blob/main/release/README.md): making a release and the signing key.
+- Per part: [Telegram](https://github.com/wuphf-rs/wuphf-ai/blob/main/connectors/telegram/README.md),
+  [WhatsApp](https://github.com/wuphf-rs/wuphf-ai/blob/main/connectors/whatsapp/README.md),
+  [Instagram](https://github.com/wuphf-rs/wuphf-ai/blob/main/connectors/instagram/README.md),
+  [mediaconv](https://github.com/wuphf-rs/wuphf-ai/blob/main/providers/mediaconv/README.md),
+  [wuphf-misc](https://github.com/wuphf-rs/wuphf-ai/blob/main/misc/README.md).
+- The [README](https://github.com/wuphf-rs/wuphf-ai/blob/main/README.md), and the [plans](https://github.com/wuphf-rs/wuphf-ai/blob/main/plans/README.md) behind
   each feature.

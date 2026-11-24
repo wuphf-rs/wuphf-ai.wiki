@@ -36,7 +36,7 @@
 
 | Symptom | Cause and fix |
 |---------|---------------|
-| "no public key to check the signature with" | This build has no release key yet (see [release/README.md](https://github.com/wuphf-rs/wuphf-ai/blob/v2/release/README.md)), or set `[updates.wuphf] public_key`. |
+| "no public key to check the signature with" | This build has no release key yet (see [release/README.md](https://github.com/wuphf-rs/wuphf-ai/blob/main/release/README.md)), or set `[updates.wuphf] public_key`. |
 | "configuration file … does not exist" | Pass the core's config: `--config /etc/wuphf/core.toml`. |
 | "another update is running" | One update at a time (`state_dir/update.lock`). |
 | A source "could not check" | Network, rate limit (set `token_env` for GitHub), or a wrong `repository`/`forge`. The other sources still update. |
