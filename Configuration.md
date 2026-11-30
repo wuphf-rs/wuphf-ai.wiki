@@ -1,4 +1,4 @@
-# Configuration
+`supports_disappearing_timers` (matching the core); `supports_sticker_packs` (matching the core; needs mediaconv's `media.sticker_pack`); `[sticker_metadata]` (pack name, author, link). |# Configuration
 
 Every part reads one TOML file, and the secrets come from environment
 variables. This page explains how that fits together, then every section of
@@ -124,6 +124,7 @@ token_env = "WUPHF_CONNECTOR_TELEGRAM_MAIN_TOKEN"
 supports_threads = true               # Telegram only: it can post into topics
 supports_topic_create = true          # … and create them
 # supports_disappearing_timers = true # WhatsApp: must match the connector's own setting
+# supports_sticker_packs = true       # WhatsApp: send a Telegram /pack as packs; must match too
 owner_ids = ["704338780"]             # your account on this platform
 ```
 
@@ -184,6 +185,8 @@ stories = false                 # don't mirror her stories
 [chats.whatsapp]
 connector = "whatsapp-main"     # every chat of the connector
 keep_mirror_deletes = true      # deleting a mirror copy keeps the source message
+bio_updates = "mirror"          # off, topics (default) or mirror: see below
+picture_updates = "topics"
 
 [chats.photos]
 chat = "whatsapp-main:120363022222222222@g.us"
@@ -213,6 +216,18 @@ delete_mode = "tombstone"       # revoke or tombstone
   later brings none back. A message is skipped when every part of it is a
   skipped kind (a photo with a caption is a photo). Your own messages are
   never left out by sender, and nothing you write in the mirror is skipped.
+- `bio_updates` and `picture_updates` say where a WhatsApp contact's new
+  bio ("💬 Bio: …") and a chat's new picture ("🖼️ Photo changed", with the
+  photo) are posted: `off`, nowhere; `topics` (the default), in the chat's
+  topic when it has one; `mirror`, also in a new topic for a chat your rules
+  mirror but that has none yet (it opens with the chat's info card and the
+  change). A chat no rule mirrors never gets a topic. With `mirror` on a
+  whole connector, every mirrored contact who changes their bio or photo
+  gets a topic. WhatsApp also sends empty bio updates (an expiring About
+  running out, or a bio hidden from you): they are ignored.
+- A contact's number change is posted in their topic ("📱 Changed their
+  number from +old to +new"); the chat moves to the new number and keeps
+  its topic, and the old number still reaches it.
 - `edits`, `deletes`, `reactions` and `receipts` (the 👍 / 👀 on copies)
   cross as their direction says; a held one is still recorded where it
   happened. A reaction by lone-emoji reply counts as a reaction.
@@ -280,7 +295,7 @@ delete_mode = "tombstone"       # revoke or tombstone
 [[functions.providers]]
 id = "mediaconv"
 token_env = "WUPHF_PROVIDER_MEDIACONV_TOKEN"
-functions = ["media.convert", "media.still_video"]
+functions = ["media.convert", "media.still_video", "media.sticker_pack"]
 
 [[functions.providers]]           # only for wuphf-misc's Instagram downloader
 id = "instagram-main"
@@ -403,3 +418,10 @@ Everything else (`listen`, `database_url`, the connectors, tokens,
   catch-all.
 - **Two WhatsApp accounts:** two connectors with different ids, tokens and
   session files, and a rule each.
+- **A whole Telegram sticker set to WhatsApp:** in the topic that mirrors the
+  WhatsApp chat, reply `/pack` to any sticker of the set. The chat gets it as
+  installable packs (60 stickers each, "Title (1/2)"…), which the recipient
+  adds with a tap. Needs `supports_sticker_packs` on the WhatsApp connector
+  and in its `[[connectors]]` entry (NixOS: `stickerPacks = true`), and
+  wuphf-mediaconv serving `media.sticker_pack`. A target without packs gets
+  the set's link instead.
