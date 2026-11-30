@@ -37,7 +37,12 @@ platform's chat id, and optionally `#thread`:
 | An Instagram thread | `instagram-main:340282366841710300949128` |
 
 The setup screens suggest chats by name from the **chat directory** (filled
-when a connector's account is linked), so you rarely type these by hand.
+when a connector's account is linked), so you rarely type these by hand. The
+settings panel's chat pickers (`/wuphf` on Telegram, also for wuphf-misc's
+settings) offer every chat each running connector reports its account can
+see, mirrored or not: the chats with recent messages first, then the rest.
+A mirrored chat is marked 🔁. A Telegram bot cannot list its chats, so its
+chats appear once they have a message.
 
 ## Rules and conversations
 
@@ -95,8 +100,9 @@ and unsetting it goes back to the file's value. See
 ## Remote functions
 
 Heavy or platform-specific work runs as **functions** served by separate
-**providers**: `media.convert@1` (converting animated stickers, served by
-`wuphf-mediaconv`) and `instagram.fetch_media@1` (served by the Instagram
+**providers**: `media.convert@1` (converting animated stickers) and
+`media.still_video@1` (an Instagram photo post with music as a video), served
+by `wuphf-mediaconv`, and `instagram.fetch_media@1` (served by the Instagram
 connector, used by wuphf-misc). Providers connect to the core, which brokers
 the calls. When no provider is running, the caller falls back: a sticker is
-sent static or as a file.
+sent static or as a file, a photo with music as the photo.

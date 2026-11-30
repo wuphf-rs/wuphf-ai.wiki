@@ -56,8 +56,6 @@ database_url = "sqlite://wuphf.sqlite" # messages, media, settings; relative to 
 # orphan_media_retention_seconds = 86400
 # observer_token = "…"                 # required unless listen is local-only
 notify = ["telegram-main:telegram:user:704338780"]  # where notices go
-# receive_only = ["whatsapp-main:120363000000000000@g.us"]  # nothing sent into these
-# mirror_deletes_kept = ["whatsapp-main"]  # deleting a mirror copy keeps the source message
 ```
 
 Keep `listen` on `127.0.0.1` unless connectors run on other hosts. In that
@@ -66,12 +64,13 @@ case put it behind TLS or a VPN, and set `observer_token`.
 Some chats take nothing from the bridge (plan 083). The connectors report
 them: WhatsApp Status (anything posted there would be a story to every
 contact), channels you don't own or admin, and admin-only groups where
-you're not an admin. List more in `receive_only` (the source chat or its
-mirror topic). A message or an edit typed in such a chat's topic gets 👎 and
-a note that deletes itself after 30 seconds; reactions still go (a reaction
-to a story reaches its poster as an emoji in their DM). By default, deleting
-your message's mirror copy deletes the message on the source too; list a
-source connector in `mirror_deletes_kept` to keep it there.
+you're not an admin. Mark more with `receive_only = true` in a
+[`[chats]` block](#chatsname-per-chat-settings). A message or an edit typed
+in such a chat's topic gets 👎 and a note that deletes itself after 30
+seconds; reactions still go (a reaction to a story reaches its poster as an
+emoji in their DM). By default, deleting your message's mirror copy deletes
+the message on the source too; `keep_mirror_deletes = true` in a `[chats]`
+block keeps it there.
 
 Your own stories (plan 084): reply `/status` to a message in a WhatsApp
 Status topic, or write `/status <text>`. The settings panel opens on a
@@ -82,9 +81,11 @@ preview (who sees it, as your phone's status privacy says) with ✅ Post and
 ```toml
 [stories]
 mirror = true          # mirror stories at all
-muted = ["whatsapp-main:15550001111@s.whatsapp.net"]  # skip their stories
 expire_copies = false  # delete mirror copies 24 h after a story was posted
 ```
+
+To skip one person's stories, set `stories = false` in a `[chats]` block
+naming their direct chat.
 
 Channels (plan 085): every followed channel mirrors into its own topic,
 which takes nothing from you. A channel you own or admin takes posts like
@@ -103,8 +104,8 @@ counts_max_age_days = 30  # posts older than this keep their last counts
 Communities (plan 085): a group in a WhatsApp community is titled
 `[G] Community › Group`, and its info card names the community. Name the
 community (its own id, offered by the setup's chat picker) in a rule's
-`only_chats` or `except_chats`, or in `receive_only`, and it covers every
-group in it, including ones added later.
+`only_chats` or `except_chats`, or in a `[chats]` block, and it covers
+every group in it, including ones added later.
 
 Broadcast lists (plan 085): a broadcast someone sent you shows in their
 DM's topic, tagged `[broadcast]` after their name. Your own broadcast from
@@ -163,14 +164,112 @@ destination = "telegram-main:telegram:channel:2060340733#7"
 pin = "both"        # off, to_mirror, to_source or both
 mute = "both"       # Telegram side needs a user session
 archive = "both"    # archive = closed topic on Telegram
-
-[chat_state.chats.work]          # an override for one conversation; any name
-chat = "whatsapp-main:120363011111111111@g.us"
-mute = "off"
 ```
 
 Directions are named from the source chat: `to_mirror` means WhatsApp →
-Telegram only.
+Telegram only. A `[chats]` block changes them for one chat.
+
+### `[chats.<name>]`: per-chat settings
+
+```toml
+[chats.family]                  # any name without "."
+chat = "whatsapp-main:120363011111111111@g.us"   # or its topic, or a community
+mute = "off"                    # pin, mute, archive: as in [chat_state]
+receive_only = true             # nothing typed in the mirror is sent there
+
+[chats.aunt]
+chat = "whatsapp-main:15550001111@s.whatsapp.net"
+stories = false                 # don't mirror her stories
+
+[chats.whatsapp]
+connector = "whatsapp-main"     # every chat of the connector
+keep_mirror_deletes = true      # deleting a mirror copy keeps the source message
+
+[chats.photos]
+chat = "whatsapp-main:120363022222222222@g.us"
+files = ["image", "video"]      # send them as documents: no recompression
+
+[chats.neighbours]
+chat = "whatsapp-main:120363033333333333@g.us"
+skip = ["sticker", "animated_sticker"]   # text image video gif audio file sticker animated_sticker
+senders_except = ["whatsapp-main:15550009999@s.whatsapp.net"]  # or senders_only = [...]
+reactions = "to_mirror"         # edits, deletes, reactions, receipts: off, to_mirror, to_source, both
+mark_read = ["on_send"]         # and "button": see below
+typing = true                   # "typing…" before what you send from the mirror
+# typing_min_ms = 1000          # each send types for a random time in between
+# typing_max_ms = 3000          # (at most 10000)
+# active_minutes = 5            # stay online this long after you send
+show_typing = true              # their "typing…" in the topic while you are active
+
+[chats.telegram]
+connector = "telegram-main"
+max_message_length = 0          # never turn long text into a file there
+edit_mode = "repost"            # in_place or repost
+delete_mode = "tombstone"       # revoke or tombstone
+```
+
+- `skip`, `senders_only` and `senders_except` leave messages from the
+  source chat out: they are dropped, not stored, so changing the setting
+  later brings none back. A message is skipped when every part of it is a
+  skipped kind (a photo with a caption is a photo). Your own messages are
+  never left out by sender, and nothing you write in the mirror is skipped.
+- `edits`, `deletes`, `reactions` and `receipts` (the 👍 / 👀 on copies)
+  cross as their direction says; a held one is still recorded where it
+  happened. A reaction by lone-emoji reply counts as a reaction.
+- `mark_read = ["on_send"]` marks the WhatsApp chat read as you send into
+  it from the mirror (as your phone does when you reply). With read
+  receipts off in WhatsApp, only your phone sees it read: the senders get
+  no blue ticks. The connector remembers the incoming messages it has not
+  marked since it started.
+- `mark_read = ["button"]` puts a "✓ Mark read" button on the newest
+  incoming copy in the chat's topic; when a newer copy arrives the button
+  moves to it. Tapping it marks the WhatsApp chat read. A bot session
+  attaches the button itself. A user session sends that copy through its
+  panel helper bot (`panel_bot_token`), as it does labelled stickers, so the
+  copy shows "via @yourhelperbot", takes a moment longer, and its media is
+  uploaded twice. For the old copy's button to come off, turn on inline
+  feedback for the helper bot once: @BotFather → `/setinlinefeedback` →
+  the bot → Enabled. Albums and a user session's stickers carry no button.
+- `typing = true`: before a message you send from the mirror goes out, the
+  WhatsApp chat shows you typing (recording, for a voice message) for a
+  random 1–3 s (`typing_min_ms` / `typing_max_ms`, at most 10 s). A burst
+  types once. Typing needs the connector online, so it stays online for
+  `active_minutes` (5) after your latest such send, then goes offline
+  again. While it is online WhatsApp holds back your phone's
+  notifications, and contacts see you online if your privacy allows it.
+  Sends into that chat wait behind the typing.
+- `show_typing = true`: while the connector is online after you send into
+  the chat from the mirror (`active_minutes`), the contact's or members'
+  "typing…" (or "recording…") shows in its mirror topic, and stops when
+  they stop. WhatsApp tells the bridge only while it is online, so other
+  chats' typing never shows. It works without `typing`. Members
+  `senders_except` leaves out (or `senders_only` does not name) show none.
+- `files` (`image`, `video`, `gif`, `audio`), `max_message_length`,
+  `edit_mode` and `delete_mode` change how copies look, over the target
+  connector's `[rendering]`. They are read from the side a copy goes to: a
+  block on a chat covers its copies in the mirror and what you send into
+  it; a connector's block covers only that connector's copies. An album
+  that cannot mix files and photos goes as files when any of it would.
+  `files = []` sends none as files, even with `attachments_as_files` on.
+  Only Telegram has edit and delete modes; Instagram has no rendering
+  options.
+
+- A block names a `chat` or a `connector`, never both. A chat may be the
+  source chat, its mirror topic (with `#thread`), or a WhatsApp community,
+  which covers its groups. Either form of a WhatsApp contact (phone or LID)
+  works once the connector has seen both, like a rule's chats.
+- A setting left out takes the next block down. The order, most specific
+  first: the source chat's block, its topic's, its community's, the source
+  connector's, the mirror connector's, then the global value.
+- Two blocks naming the same chat may not set the same setting: the change
+  is refused. If they meet only through two forms of one contact (one by
+  phone, one by LID), neither applies for that setting, and you get one
+  notice.
+- Everything here can be set from `/wuphf` → Chat settings, with pickers for
+  the chat and the connector.
+- `receive_only`, `mirror_deletes_kept`, `stories.muted` and
+  `chat_state.chats` were moved here; a file that still has them is refused
+  with where each went, and stored overrides of them are moved for you.
 
 ### `[functions]`: providers
 
@@ -181,7 +280,7 @@ Telegram only.
 [[functions.providers]]
 id = "mediaconv"
 token_env = "WUPHF_PROVIDER_MEDIACONV_TOKEN"
-functions = ["media.convert"]
+functions = ["media.convert", "media.still_video"]
 
 [[functions.providers]]           # only for wuphf-misc's Instagram downloader
 id = "instagram-main"
@@ -243,7 +342,8 @@ Shared by the connectors:
 - `[rendering]`: how copies look on that platform. `attachments_as_files`,
   `max_message_length` (longer text becomes a file), and on Telegram
   `edit_mode` (`in_place` or `repost`) and `delete_mode` (`revoke` or
-  `tombstone`).
+  `tombstone`). A core `[chats]` block can change each of them for one chat
+  or for the connector.
 - `media_convert_timeout_ms` and `functions_token_env` for sticker
   conversion.
 
@@ -271,8 +371,8 @@ chats = ["whatsapp-main:120363012345678901@g.us"]
 
 These change while everything runs, without a restart:
 
-- the core's `rules`, `notify`, `receive_only`, `mirror_deletes_kept`,
-  `chat_state`, `stories` and `channels`;
+- the core's `rules`, `notify`, `chats`, `chat_state`, `stories` and
+  `channels`;
 - each connector's runtime keys (`log_level`, `[rendering]`,
   `[sticker_metadata]`, `media_convert_timeout_ms`), under
   `connector_settings.<connector id>`;
