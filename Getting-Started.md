@@ -89,4 +89,6 @@ reply goes to WhatsApp.
 - Change settings while it runs: send `/wuphf` in Telegram (see
   [Configuration → Runtime settings](Configuration#runtime-settings)).
 - Watch everything from a terminal: `wuphf-tui --token <observer_token>`.
+- Or from Neovim: the `:Wuphf` plugin in `clients/nvim` (see
+  [Components](Components#neovim-wuphfnvim)).
 - Put it on a server: [Operations](Operations).
