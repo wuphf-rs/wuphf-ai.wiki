@@ -294,7 +294,8 @@ delete_mode = "tombstone"       # revoke or tombstone
   copy shows "via @yourhelperbot", takes a moment longer, and its media is
   uploaded twice. For the old copy's button to come off, turn on inline
   feedback for the helper bot once: @BotFather → `/setinlinefeedback` →
-  the bot → Enabled. Albums and a user session's stickers carry no button.
+  the bot → Enabled (not one of the smaller shares: polls and business
+  messages from WhatsApp use the same bot, and update only with it on). Albums and a user session's stickers carry no button.
 - `typing = true`: before a message you send from the mirror goes out, the
   WhatsApp chat shows you typing (recording, for a voice message) for a
   random 1–3 s (`typing_min_ms` / `typing_max_ms`, at most 10 s). A burst
